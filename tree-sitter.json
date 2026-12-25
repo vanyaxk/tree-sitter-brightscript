@@ -1,0 +1,19 @@
+{
+  "grammars": [
+    {
+      "name": "brightscript",
+      "camelcase": "BrightScript",
+      "scope": "source.brightscript",
+      "path": ".",
+      "file-types": ["brs", "bs"]
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "BrightScript and BrighterScript (Roku) grammar for tree-sitter",
+    "links": {
+      "repository": "https://github.com/vanyaxk/tree-sitter-brightscript"
+    }
+  }
+}
