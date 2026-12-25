@@ -17,10 +17,18 @@ Changes made here:
 - `for each` is two words, so a function named `forEach` can be called
 - no line breaks inside grouping parentheses, so an unclosed `(` stays a local
   error instead of slowing down and breaking the rest of the file
+- a call with no `)` yet ends with its line (`foo(`, `x = a + foo(1, bar(`),
+  so the code after it keeps its structure while the call is being typed
+- a member can be named `rem` (`m.rem`); `src/scanner.c` tells it from a comment
 
 ## Development
 
 ```sh
-npx tree-sitter-cli@0.26 generate
-npx tree-sitter-cli@0.26 test
+npm install
+npm run generate   # writes src/parser.c and the other generated files in src/
+npm test
 ```
+
+`src/scanner.c` is written by hand; the rest of `src/` is generated. Commit the
+generated files with the change to `grammar.js`: editors build the parser from
+them, and CI fails when they do not match.

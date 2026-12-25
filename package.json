@@ -1,1 +1,12 @@
-{ "type": "commonjs" }
+{
+  "name": "tree-sitter-brightscript",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "generate": "tree-sitter generate --abi 14",
+    "test": "tree-sitter test"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "0.26.5"
+  }
+}

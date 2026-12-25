@@ -1,0 +1,263 @@
+================================================================================
+A member named rem
+================================================================================
+
+sub a()
+    x = m.rem
+    m.rem = m?.rem.remote rem a comment
+    rem a comment
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (assignment
+        left: (identifier)
+        right: (member_expression
+          object: (identifier)
+          member: (identifier)))
+      (assignment
+        left: (member_expression
+          object: (identifier)
+          member: (identifier))
+        right: (member_expression
+          object: (member_expression
+            object: (identifier)
+            member: (identifier))
+          member: (identifier)))
+      (comment)
+      (comment))))
+
+================================================================================
+Fields of functions and calls
+================================================================================
+
+function add(a as integer, b = 2) as integer
+    m.total = a + b
+    m.top.callFunc("done", a)
+    return node@.sum(a)
+end function
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type
+          (path
+            (identifier))))
+      (parameter
+        name: (identifier)
+        default: (integer)))
+    type: (type
+      (path
+        (identifier)))
+    body: (block
+      (assignment
+        left: (member_expression
+          object: (identifier)
+          member: (identifier))
+        right: (binary_expression
+          left: (identifier)
+          right: (identifier)))
+      (call
+        function: (member_expression
+          object: (member_expression
+            object: (identifier)
+            member: (identifier))
+          member: (identifier))
+        arguments: (arguments
+          (string
+            (string_content))
+          (identifier)))
+      (return_statement
+        (callfunc_expression
+          object: (identifier)
+          function: (identifier)
+          arguments: (arguments
+            (identifier)))))))
+
+================================================================================
+Fields of blocks
+================================================================================
+
+sub a()
+    for i = 0 to 10 step 2
+        if i > 2 then
+            print i
+        else if i = 1 then
+            exit for
+        else
+            i++
+        end if
+    end for
+    for each item in items
+        while item <> invalid
+            item = item.next
+        end while
+    end for
+    try
+        throw "x"
+    catch e
+        print e
+    end try
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (for_statement
+        variable: (identifier)
+        from: (integer)
+        to: (integer)
+        step: (integer)
+        body: (block
+          (if_statement
+            condition: (binary_expression
+              left: (identifier)
+              right: (integer))
+            body: (block
+              (print_statement
+                (identifier)))
+            (else_if_clause
+              condition: (binary_expression
+                left: (identifier)
+                right: (integer))
+              body: (block
+                (exit_statement)))
+            (else_clause
+              body: (block
+                (increment
+                  (identifier)))))))
+      (for_each_statement
+        variable: (identifier)
+        collection: (identifier)
+        body: (block
+          (while_statement
+            condition: (binary_expression
+              left: (identifier)
+              right: (invalid))
+            body: (block
+              (assignment
+                left: (identifier)
+                right: (member_expression
+                  object: (identifier)
+                  member: (identifier)))))))
+      (try_statement
+        body: (block
+          (throw_statement
+            (string
+              (string_content))))
+        (catch_clause
+          variable: (identifier)
+          body: (block
+            (print_statement
+              (identifier))))))))
+
+================================================================================
+Fields of BrighterScript declarations
+================================================================================
+
+namespace app.util
+    const LIMIT = 3
+    enum Mode
+        quiet = 0
+        loud
+    end enum
+    interface Shape
+        name as string
+        function area() as float
+    end interface
+    class Square extends Base
+        public name as string = "square"
+        sub new(size as float)
+            super()
+        end sub
+        override function area() as float
+            return m.size ^ 2
+        end function
+    end class
+end namespace
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (namespace_declaration
+    name: (path
+      (identifier)
+      (identifier))
+    body: (block
+      (const_declaration
+        name: (identifier)
+        value: (integer))
+      (enum_declaration
+        name: (identifier)
+        body: (enum_body
+          (enum_member
+            name: (identifier)
+            value: (integer))
+          (enum_member
+            name: (identifier))))
+      (interface_declaration
+        name: (identifier)
+        body: (interface_body
+          (field
+            name: (identifier)
+            type: (type
+              (path
+                (identifier))))
+          (method_signature
+            name: (identifier)
+            parameters: (parameters)
+            type: (type
+              (path
+                (identifier))))))
+      (class_declaration
+        name: (identifier)
+        parent: (type
+          (path
+            (identifier)))
+        body: (class_body
+          (field
+            name: (identifier)
+            type: (type
+              (path
+                (identifier)))
+            value: (string
+              (string_content)))
+          (function_declaration
+            name: (identifier)
+            parameters: (parameters
+              (parameter
+                name: (identifier)
+                type: (type
+                  (path
+                    (identifier)))))
+            body: (block
+              (call
+                function: (identifier)
+                arguments: (arguments))))
+          (function_declaration
+            name: (identifier)
+            parameters: (parameters)
+            type: (type
+              (path
+                (identifier)))
+            body: (block
+              (return_statement
+                (binary_expression
+                  left: (member_expression
+                    object: (identifier)
+                    member: (identifier))
+                  right: (integer))))))))))

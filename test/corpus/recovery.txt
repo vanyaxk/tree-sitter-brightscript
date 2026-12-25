@@ -1,0 +1,133 @@
+================================================================================
+A call with no closing parenthesis ends with its line
+================================================================================
+
+sub a()
+    foo(
+    x = m.top.bar(1,
+    y = 1 + foo(2, bar(
+    return foo(1
+end sub
+
+sub b()
+    print "kept"; foo(
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (call
+        function: (identifier)
+        arguments: (arguments))
+      (assignment
+        left: (identifier)
+        right: (call
+          function: (member_expression
+            object: (member_expression
+              object: (identifier)
+              member: (identifier))
+            member: (identifier))
+          arguments: (arguments
+            (integer))))
+      (assignment
+        left: (identifier)
+        right: (binary_expression
+          left: (integer)
+          right: (call
+            function: (identifier)
+            arguments: (arguments
+              (integer)
+              (call
+                function: (identifier)
+                arguments: (arguments))))))
+      (return_statement
+        (call
+          function: (identifier)
+          arguments: (arguments
+            (integer))))))
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (print_statement
+        (string
+          (string_content))
+        (call
+          function: (identifier)
+          arguments: (arguments))))))
+
+================================================================================
+A call over many lines still closes
+================================================================================
+
+sub a()
+    foo(
+        1,
+        ' note
+        2
+    )
+    x = foo(1,
+        bar(
+            2))
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (call
+        function: (identifier)
+        arguments: (arguments
+          (integer)
+          (comment)
+          (integer)))
+      (assignment
+        left: (identifier)
+        right: (call
+          function: (identifier)
+          arguments: (arguments
+            (integer)
+            (call
+              function: (identifier)
+              arguments: (arguments
+                (integer)))))))))
+
+================================================================================
+An unclosed grouping parenthesis stays on its line
+================================================================================
+
+sub a()
+    x = (1 + 2
+    y = 3
+end sub
+
+sub b()
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (assignment
+        left: (identifier)
+        right: (parenthesized_expression
+          (binary_expression
+            left: (integer)
+            right: (integer))
+          (MISSING ")")))
+      (assignment
+        left: (identifier)
+        right: (integer))))
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)))

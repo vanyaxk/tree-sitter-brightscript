@@ -10,6 +10,16 @@ const anyCase = (text) =>
 
 const word = (text) => alias(anyCase(text), text);
 
+const BINARY_OPERATORS = [
+  [PRECEDENCE.or, choice(word("or"), "??")],
+  [PRECEDENCE.and, word("and")],
+  [PRECEDENCE.compare, choice("=", "<>", "<", ">", "<=", ">=")],
+  [PRECEDENCE.shift, choice("<<", ">>")],
+  [PRECEDENCE.add, choice("+", "-")],
+  [PRECEDENCE.multiply, choice("*", "/", "\\", word("mod"))],
+  [PRECEDENCE.power, "^"],
+];
+
 const list = (rule) => seq(rule, repeat(seq(",", rule)));
 
 const lines = (rule, separator) => [repeat(separator), repeat(seq(rule, repeat1(separator))), optional(rule)];
@@ -29,6 +39,11 @@ module.exports = grammar({
   extras: $ => [/[ \t\r]/, $.comment],
 
   word: $ => $.identifier,
+
+  conflicts: $ => [[$.arguments, $._unclosed_arguments], [$.binary_expression, $._unclosed_binary], [$._unclosed_arguments]],
+
+  // src/scanner.c: a member can be named `rem`, which anywhere else starts a comment.
+  externals: $ => [$._rem_name, $._error_sentinel],
 
   rules: {
     source_file: $ => seq(repeat(choice(seq($._statement, $._separator), $._separator)), optional($._statement)),
@@ -56,6 +71,7 @@ module.exports = grammar({
         $.assignment,
         $.increment,
         $.call,
+        alias($._unclosed_call, $.call),
         $.callfunc_expression,
         $.dim_statement,
         $.print_statement,
@@ -176,7 +192,7 @@ module.exports = grammar({
       seq(
         field("left", $._target),
         field("operator", choice("=", "+=", "-=", "*=", "/=", "\\=", "<<=", ">>=")),
-        field("right", $._expression),
+        field("right", choice($._expression, $._unclosed)),
       ),
 
     _target: $ => choice($._name, $.member_expression, $.index_expression),
@@ -185,7 +201,7 @@ module.exports = grammar({
 
     dim_statement: $ => seq(word("dim"), field("name", $._name), "[", list($._expression), "]"),
 
-    print_statement: $ => prec.right(seq(choice(word("print"), "?"), repeat(choice($._expression, ",", ";")))),
+    print_statement: $ => prec.right(seq(choice(word("print"), "?"), repeat(choice($._expression, ",", ";")), optional($._unclosed))),
 
     if_statement: $ =>
       seq(
@@ -267,7 +283,8 @@ module.exports = grammar({
 
     throw_statement: $ => seq(word("throw"), $._expression),
 
-    return_statement: $ => prec.right(seq(word("return"), optional($._expression))),
+    return_statement: $ =>
+      prec.right(seq(word("return"), optional(choice($._expression, $._unclosed)))),
 
     exit_statement: _ => choice(word("exit for"), word("exit while")),
 
@@ -346,7 +363,7 @@ module.exports = grammar({
     member_expression: $ =>
       prec.left(
         PRECEDENCE.access,
-        seq(field("object", $._primary), choice(".", "?."), field("member", $.identifier)),
+        seq(field("object", $._primary), choice(".", "?."), field("member", choice($.identifier, alias($._rem_name, $.identifier)))),
       ),
 
     // The attribute of an XML element.
@@ -368,6 +385,22 @@ module.exports = grammar({
     call: $ =>
       prec.left(PRECEDENCE.access, seq(field("function", $._primary), field("arguments", $.arguments))),
 
+    // A call with no `)` yet, as while it is being typed: `foo(`, `x = a + foo(1, bar(`. It ends with its line.
+    // Without this, the unclosed `(` takes in the statements after it.
+    _unclosed: $ => choice(alias($._unclosed_call, $.call), alias($._unclosed_binary, $.binary_expression)),
+
+    _unclosed_call: $ =>
+      prec.dynamic(
+        -1,
+        seq(field("function", $._primary), field("arguments", alias($._unclosed_arguments, $.arguments))),
+      ),
+
+    _unclosed_arguments: $ =>
+      seq(choice("(", "?("), repeat(seq($._expression, ",")), optional(choice($._expression, $._unclosed))),
+
+    _unclosed_binary: $ =>
+      seq(field("left", $._expression), field("operator", choice(...BINARY_OPERATORS.map(([, operator]) => operator))), field("right", $._unclosed)),
+
     // node@.callfunc(1)
     callfunc_expression: $ =>
       prec.left(
@@ -387,15 +420,7 @@ module.exports = grammar({
 
     binary_expression: $ =>
       choice(
-        ...[
-          [PRECEDENCE.or, choice(word("or"), "??")],
-          [PRECEDENCE.and, word("and")],
-          [PRECEDENCE.compare, choice("=", "<>", "<", ">", "<=", ">=")],
-          [PRECEDENCE.shift, choice("<<", ">>")],
-          [PRECEDENCE.add, choice("+", "-")],
-          [PRECEDENCE.multiply, choice("*", "/", "\\", word("mod"))],
-          [PRECEDENCE.power, "^"],
-        ].map(([level, operator]) =>
+        ...BINARY_OPERATORS.map(([level, operator]) =>
           prec.left(level, seq(field("left", $._expression), field("operator", operator), field("right", $._expression))),
         ),
       ),
