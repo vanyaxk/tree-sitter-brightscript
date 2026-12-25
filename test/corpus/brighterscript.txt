@@ -1,0 +1,138 @@
+================================================================================
+Class with dotted parent
+================================================================================
+
+class Greeter extends ns.base.Thing
+    public name as string = "x"
+    private count = 0
+    sub new()
+        super()
+    end sub
+    override function greet() as string
+        return m.name
+    end function
+end class
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (identifier)
+    (type
+      (path
+        (identifier)
+        (identifier)
+        (identifier)))
+    (class_body
+      (field
+        (identifier)
+        (type
+          (path
+            (identifier)))
+        (string
+          (string_content)))
+      (field
+        (identifier)
+        (integer))
+      (function_declaration
+        (identifier)
+        (parameters)
+        (block
+          (call
+            (identifier)
+            (arguments))))
+      (function_declaration
+        (identifier)
+        (parameters)
+        (type
+          (path
+            (identifier)))
+        (block
+          (return_statement
+            (member_expression
+              (identifier)
+              (identifier))))))))
+
+================================================================================
+Interface, enum, namespace, const
+================================================================================
+
+namespace app.util
+    const GREETING = "hi"
+    enum Mode
+        quiet = 0
+        remote = 1
+    end enum
+    interface Named
+        name as string
+        function greet() as string
+    end interface
+end namespace
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (namespace_declaration
+    (path
+      (identifier)
+      (identifier))
+    (block
+      (const_declaration
+        (identifier)
+        (string
+          (string_content)))
+      (enum_declaration
+        (identifier)
+        (enum_body
+          (enum_member
+            (identifier)
+            (integer))
+          (enum_member
+            (identifier)
+            (integer))))
+      (interface_declaration
+        (identifier)
+        (interface_body
+          (field
+            (identifier)
+            (type
+              (path
+                (identifier))))
+          (method_signature
+            (identifier)
+            (parameters)
+            (type
+              (path
+                (identifier)))))))))
+
+================================================================================
+Import, annotation, type
+================================================================================
+
+import "pkg:/source/main.bs"
+@suite("x")
+class T
+end class
+type Id = string or integer
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (import_statement
+    (string
+      (string_content)))
+  (annotation
+    (path
+      (identifier))
+    (arguments
+      (string
+        (string_content))))
+  (class_declaration
+    (identifier))
+  (type_declaration
+    (identifier)
+    (type
+      (path
+        (identifier))
+      (path
+        (identifier)))))

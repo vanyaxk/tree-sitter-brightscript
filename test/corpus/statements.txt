@@ -1,0 +1,331 @@
+================================================================================
+Function with typed parameters
+================================================================================
+
+function Add(a as integer, b = 2 as integer) as integer
+    return a + b
+end function
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type
+          (path
+            (identifier))))
+      (parameter
+        (identifier)
+        (integer)
+        (type
+          (path
+            (identifier)))))
+    (type
+      (path
+        (identifier)))
+    (block
+      (return_statement
+        (binary_expression
+          (identifier)
+          (identifier))))))
+
+================================================================================
+Sub with a return type
+================================================================================
+
+sub Run(x as object) as void
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type
+          (path
+            (identifier)))))
+    (type
+      (path
+        (identifier)))))
+
+================================================================================
+If, else if, else
+================================================================================
+
+sub a(x)
+    if x > 1 then
+        print x
+    else if x = 1
+        print "one"
+    else
+        print "none"
+    end if
+    if x then return
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (if_statement
+        (binary_expression
+          (identifier)
+          (integer))
+        (block
+          (print_statement
+            (identifier)))
+        (else_if_clause
+          (binary_expression
+            (identifier)
+            (integer))
+          (block
+            (print_statement
+              (string
+                (string_content)))))
+        (else_clause
+          (block
+            (print_statement
+              (string
+                (string_content))))))
+      (if_statement
+        (identifier)
+        (inline_block
+          (return_statement))))))
+
+================================================================================
+One-word block ends
+================================================================================
+
+sub a()
+    if true then
+    endif
+    for i = 0 to 1
+    next
+    while true
+    endwhile
+endsub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (if_statement
+        (boolean))
+      (for_statement
+        (identifier)
+        (integer)
+        (integer))
+      (while_statement
+        (boolean)))))
+
+================================================================================
+Loops
+================================================================================
+
+sub a(items)
+    for i = 0 to 10 step 2
+        continue for
+    end for
+    for each item in items
+        exit for
+    end for
+    while true
+        exit while
+    end while
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (for_statement
+        (identifier)
+        (integer)
+        (integer)
+        (integer)
+        (block
+          (continue_statement)))
+      (for_each_statement
+        (identifier)
+        (identifier)
+        (block
+          (exit_statement)))
+      (while_statement
+        (boolean)
+        (block
+          (exit_statement))))))
+
+================================================================================
+Try, catch, throw
+================================================================================
+
+sub a()
+    try
+        throw "bad"
+    catch e
+        print e
+    end try
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (try_statement
+        (block
+          (throw_statement
+            (string
+              (string_content))))
+        (catch_clause
+          (identifier)
+          (block
+            (print_statement
+              (identifier))))))))
+
+================================================================================
+Print forms
+================================================================================
+
+sub a(x)
+    ? "label"; x.y
+    print "a", x; "b"
+    print x;
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (print_statement
+        (string
+          (string_content))
+        (member_expression
+          (identifier)
+          (identifier)))
+      (print_statement
+        (string
+          (string_content))
+        (identifier)
+        (string
+          (string_content)))
+      (print_statement
+        (identifier)))))
+
+================================================================================
+Dim, goto, label, stop
+================================================================================
+
+sub a()
+    dim arr[10]
+    goto done
+    done:
+    stop
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (dim_statement
+        (identifier)
+        (integer))
+      (goto_statement
+        (identifier))
+      (label
+        (identifier))
+      (stop_statement))))
+
+================================================================================
+Conditional compilation
+================================================================================
+
+#const DEBUG = true
+#if DEBUG
+sub a()
+end sub
+#else if OTHER
+#error not supported
+#else
+#end if
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (compile_constant
+    (identifier)
+    (boolean))
+  (compile_if
+    (identifier)
+    (block
+      (function_declaration
+        (identifier)
+        (parameters)))
+    (compile_else_if
+      (identifier)
+      (block
+        (compile_error
+          (message))))
+    (compile_else)))
+
+================================================================================
+REM and quote comments
+================================================================================
+
+REM whole line
+sub a()
+    rem
+    x = 1 ' trailing
+    x = 2 : rem after colon
+    remote = 3
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (comment)
+  (function_declaration
+    (identifier)
+    (parameters)
+    (comment)
+    (block
+      (assignment
+        (identifier)
+        (integer))
+      (comment)
+      (assignment
+        (identifier)
+        (integer))
+      (comment)
+      (assignment
+        (identifier)
+        (integer)))))

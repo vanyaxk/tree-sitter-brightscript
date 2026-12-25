@@ -1,0 +1,307 @@
+================================================================================
+Division is not a regex
+================================================================================
+
+function a(x)
+    if x / 2 > 1 then
+        return x / 2
+    end if
+    r = /ab+c/gi
+    return x
+end function
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (if_statement
+        (binary_expression
+          (binary_expression
+            (identifier)
+            (integer))
+          (integer))
+        (block
+          (return_statement
+            (binary_expression
+              (identifier)
+              (integer)))))
+      (assignment
+        (identifier)
+        (regex))
+      (return_statement
+        (identifier)))))
+
+================================================================================
+Unary minus and leading-dot numbers
+================================================================================
+
+sub a(x)
+    y = [0, -x]
+    z = -(x / 2)
+    w = m.w * .5
+    h = &hFF
+    n% = 5
+    s$ = "a"
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (assignment
+        (identifier)
+        (array
+          (integer)
+          (unary_expression
+            (identifier))))
+      (assignment
+        (identifier)
+        (unary_expression
+          (parenthesized_expression
+            (binary_expression
+              (identifier)
+              (integer)))))
+      (assignment
+        (identifier)
+        (binary_expression
+          (member_expression
+            (identifier)
+            (identifier))
+          (float)))
+      (assignment
+        (identifier)
+        (integer))
+      (assignment
+        (identifier)
+        (integer))
+      (assignment
+        (identifier)
+        (string
+          (string_content))))))
+
+================================================================================
+Calls on parenthesised values
+================================================================================
+
+sub a(x)
+    y = (x + 1).toStr()
+    z = (function(v)
+        return v
+    end function)(x)
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (assignment
+        (identifier)
+        (call
+          (member_expression
+            (parenthesized_expression
+              (binary_expression
+                (identifier)
+                (integer)))
+            (identifier))
+          (arguments)))
+      (assignment
+        (identifier)
+        (call
+          (parenthesized_expression
+            (function_expression
+              (parameters
+                (parameter
+                  (identifier)))
+              (block
+                (return_statement
+                  (identifier)))))
+          (arguments
+            (identifier)))))))
+
+================================================================================
+Objects and arrays
+================================================================================
+
+sub a()
+    x = {
+        a: 1,
+        "b": 2
+        end: [1, 2]
+    }
+    y = x.end
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (assignment
+        (identifier)
+        (object
+          (pair
+            (identifier)
+            (integer))
+          (pair
+            (string
+              (string_content))
+            (integer))
+          (pair
+            (identifier)
+            (array
+              (integer)
+              (integer)))))
+      (assignment
+        (identifier)
+        (member_expression
+          (identifier)
+          (identifier))))))
+
+================================================================================
+Computed keys
+================================================================================
+
+sub a(k)
+    x = { [k.v]: 1 }
+    m.[k] = m.["s"]
+    m.[k]@.f()
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (assignment
+        (identifier)
+        (object
+          (pair
+            (computed_key
+              (member_expression
+                (identifier)
+                (identifier)))
+            (integer))))
+      (assignment
+        (index_expression
+          (identifier)
+          (identifier))
+        (index_expression
+          (identifier)
+          (string
+            (string_content))))
+      (callfunc_expression
+        (index_expression
+          (identifier)
+          (identifier))
+        (identifier)
+        (arguments)))))
+
+================================================================================
+Optional chaining, callfunc, ternary, null coalescing
+================================================================================
+
+sub a(n)
+    x = n?.b?[0]
+    y = n@.go(1)
+    z = n <> invalid ? 1 : 2
+    w = n ?? 3
+    t = `a ${n} b`
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (assignment
+        (identifier)
+        (index_expression
+          (member_expression
+            (identifier)
+            (identifier))
+          (integer)))
+      (assignment
+        (identifier)
+        (callfunc_expression
+          (identifier)
+          (identifier)
+          (arguments
+            (integer))))
+      (assignment
+        (identifier)
+        (ternary_expression
+          (binary_expression
+            (identifier)
+            (invalid))
+          (integer)
+          (integer)))
+      (assignment
+        (identifier)
+        (binary_expression
+          (identifier)
+          (integer)))
+      (assignment
+        (identifier)
+        (template_string
+          (string_content)
+          (interpolation
+            (identifier))
+          (string_content))))))
+
+================================================================================
+Increment and compound assignment
+================================================================================
+
+sub a(x)
+    x++
+    m.count--
+    x += 1
+    x \= 2
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (increment
+        (identifier))
+      (increment
+        (member_expression
+          (identifier)
+          (identifier)))
+      (assignment
+        (identifier)
+        (integer))
+      (assignment
+        (identifier)
+        (integer)))))
