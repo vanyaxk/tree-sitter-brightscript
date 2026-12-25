@@ -107,7 +107,7 @@ module.exports = grammar({
 
     _as_type: $ => seq(word("as"), field("type", $.type)),
 
-    type: $ => seq($._type, repeat(seq(word("or"), $._type))),
+    type: $ => prec.right(seq($._type, repeat(seq(word("or"), $._type)))),
 
     _type: $ => prec.right(seq(choice($.path, $._function_start), repeat(seq("[", "]")))),
 
@@ -247,7 +247,9 @@ module.exports = grammar({
 
     for_each_statement: $ =>
       seq(
-        word("for each"),
+        // Two words, so that a function named `forEach` stays a name.
+        word("for"),
+        word("each"),
         field("variable", $._name),
         word("in"),
         field("collection", $._expression),
@@ -311,7 +313,11 @@ module.exports = grammar({
         $.unary_expression,
         $.binary_expression,
         $.ternary_expression,
+        $.typecast_expression,
       ),
+
+    // a as string
+    typecast_expression: $ => prec(-1, seq(field("value", $._expression), $._as_type)),
 
     // What can have a `.` after it.
     _primary: $ =>
@@ -334,7 +340,8 @@ module.exports = grammar({
         $.callfunc_expression,
       ),
 
-    parenthesized_expression: $ => seq("(", repeat(/\n/), $._expression, repeat(/\n/), ")"),
+    // No line breaks inside: with them, an unclosed `(` takes in the rest of the file.
+    parenthesized_expression: $ => seq("(", $._expression, ")"),
 
     member_expression: $ =>
       prec.left(
@@ -352,8 +359,11 @@ module.exports = grammar({
     index_expression: $ =>
       prec.left(
         PRECEDENCE.access,
-        seq(field("object", $._primary), choice("[", "?[", ".["), list(field("index", $._expression)), "]"),
+        seq(field("object", $._primary), $._index_start, list(field("index", $._expression)), "]"),
       ),
+
+    // a[0], a?[0], and what BrighterScript adds: a.[key], a?.[key]
+    _index_start: _ => choice("[", "?[", seq(choice(".", "?."), "[")),
 
     call: $ =>
       prec.left(PRECEDENCE.access, seq(field("function", $._primary), field("arguments", $.arguments))),

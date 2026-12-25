@@ -329,3 +329,64 @@ end sub
       (assignment
         (identifier)
         (integer)))))
+
+================================================================================
+A function named forEach
+================================================================================
+
+sub a(items)
+    forEach(items)
+    for each item in items
+    end for
+    For Each item In items
+    Next
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (call
+        (identifier)
+        (arguments
+          (identifier)))
+      (for_each_statement
+        (identifier)
+        (identifier))
+      (for_each_statement
+        (identifier)
+        (identifier)))))
+
+================================================================================
+One-line if with else
+================================================================================
+
+sub a(x)
+    if x then b() else c()
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (if_statement
+        (identifier)
+        (inline_block
+          (call
+            (identifier)
+            (arguments)))
+        (else_clause
+          (inline_block
+            (call
+              (identifier)
+              (arguments))))))))

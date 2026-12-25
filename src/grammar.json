@@ -595,37 +595,41 @@
       ]
     },
     "type": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_type"
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "TOKEN",
+      "type": "PREC_RIGHT",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_type"
+          },
+          {
+            "type": "REPEAT",
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
                   "content": {
-                    "type": "PATTERN",
-                    "value": "[oO][rR]"
-                  }
+                    "type": "TOKEN",
+                    "content": {
+                      "type": "PATTERN",
+                      "value": "[oO][rR]"
+                    }
+                  },
+                  "named": false,
+                  "value": "or"
                 },
-                "named": false,
-                "value": "or"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_type"
-              }
-            ]
+                {
+                  "type": "SYMBOL",
+                  "name": "_type"
+                }
+              ]
+            }
           }
-        }
-      ]
+        ]
+      }
     },
     "_type": {
       "type": "PREC_RIGHT",
@@ -2175,11 +2179,23 @@
             "type": "TOKEN",
             "content": {
               "type": "PATTERN",
-              "value": "[fF][oO][rR][ \\t]*[eE][aA][cC][hH]"
+              "value": "[fF][oO][rR]"
             }
           },
           "named": false,
-          "value": "for each"
+          "value": "for"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "TOKEN",
+            "content": {
+              "type": "PATTERN",
+              "value": "[eE][aA][cC][hH]"
+            }
+          },
+          "named": false,
+          "value": "each"
         },
         {
           "type": "FIELD",
@@ -2895,8 +2911,33 @@
         {
           "type": "SYMBOL",
           "name": "ternary_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "typecast_expression"
         }
       ]
+    },
+    "typecast_expression": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "value",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_expression"
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_as_type"
+          }
+        ]
+      }
     },
     "_primary": {
       "type": "CHOICE",
@@ -2975,22 +3016,8 @@
           "value": "("
         },
         {
-          "type": "REPEAT",
-          "content": {
-            "type": "PATTERN",
-            "value": "\\n"
-          }
-        },
-        {
           "type": "SYMBOL",
           "name": "_expression"
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "PATTERN",
-            "value": "\\n"
-          }
         },
         {
           "type": "STRING",
@@ -3089,21 +3116,8 @@
             }
           },
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "STRING",
-                "value": "["
-              },
-              {
-                "type": "STRING",
-                "value": "?["
-              },
-              {
-                "type": "STRING",
-                "value": ".["
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "_index_start"
           },
           {
             "type": "SEQ",
@@ -3144,6 +3158,41 @@
           }
         ]
       }
+    },
+    "_index_start": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "["
+        },
+        {
+          "type": "STRING",
+          "value": "?["
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "."
+                },
+                {
+                  "type": "STRING",
+                  "value": "?."
+                }
+              ]
+            },
+            {
+              "type": "STRING",
+              "value": "["
+            }
+          ]
+        }
+      ]
     },
     "call": {
       "type": "PREC_LEFT",

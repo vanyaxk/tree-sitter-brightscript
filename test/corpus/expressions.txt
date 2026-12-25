@@ -305,3 +305,108 @@ end sub
       (assignment
         (identifier)
         (integer)))))
+
+================================================================================
+Type casts
+================================================================================
+
+sub a(y)
+    x = y as string
+    z = (y as roSGNode).id
+    foo(y as object)
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (assignment
+        (identifier)
+        (typecast_expression
+          (identifier)
+          (type
+            (path
+              (identifier)))))
+      (assignment
+        (identifier)
+        (member_expression
+          (parenthesized_expression
+            (typecast_expression
+              (identifier)
+              (type
+                (path
+                  (identifier)))))
+          (identifier)))
+      (call
+        (identifier)
+        (arguments
+          (typecast_expression
+            (identifier)
+            (type
+              (path
+                (identifier)))))))))
+
+================================================================================
+Computed member access forms
+================================================================================
+
+sub a(k)
+    x = m.[k]
+    y = m?.[k]
+    z = m?[0]
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)))
+    (block
+      (assignment
+        (identifier)
+        (index_expression
+          (identifier)
+          (identifier)))
+      (assignment
+        (identifier)
+        (index_expression
+          (identifier)
+          (identifier)))
+      (assignment
+        (identifier)
+        (index_expression
+          (identifier)
+          (integer))))))
+
+================================================================================
+Call spanning lines
+================================================================================
+
+sub a()
+    foo(
+        1,
+
+        2
+    )
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (call
+        (identifier)
+        (arguments
+          (integer)
+          (integer))))))
