@@ -1,0 +1,264 @@
+================================================================================
+A rem comment needs no space after rem
+================================================================================
+
+rem*** title ***
+REM---- header ----
+sub a()
+    x = 1 : rem: note
+    remote = 2
+    rem
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (comment)
+  (comment)
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (assignment
+        (identifier)
+        (integer))
+      (comment)
+      (assignment
+        (identifier)
+        (integer))
+      (comment))))
+
+================================================================================
+A regex has flags or none, and a division is not one
+================================================================================
+
+sub a()
+    x = /abc/
+    y = /\d+/gi
+    print total/count/2, b/2
+    z /= 2
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (assignment
+        (identifier)
+        (regex))
+      (assignment
+        (identifier)
+        (regex))
+      (print_statement
+        (binary_expression
+          (binary_expression
+            (identifier)
+            (identifier))
+          (integer))
+        (binary_expression
+          (identifier)
+          (integer)))
+      (assignment
+        (identifier)
+        (integer)))))
+
+================================================================================
+Conditional compilation around members
+================================================================================
+
+class A
+    #if debug
+    name as string
+    #else
+    sub log()
+    end sub
+    #end if
+end class
+
+interface I
+    #if debug
+    name as string
+    #end if
+end interface
+
+enum E
+    #if debug
+    a = 1
+    #end if
+end enum
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (identifier)
+    (class_body
+      (compile_if
+        (identifier)
+        (class_body
+          (field
+            (identifier)
+            (type
+              (path
+                (identifier)))))
+        (compile_else
+          (class_body
+            (function_declaration
+              (identifier)
+              (parameters)))))))
+  (interface_declaration
+    (identifier)
+    (interface_body
+      (compile_if
+        (identifier)
+        (interface_body
+          (field
+            (identifier)
+            (type
+              (path
+                (identifier))))))))
+  (enum_declaration
+    (identifier)
+    (enum_body
+      (compile_if
+        (identifier)
+        (enum_body
+          (enum_member
+            (identifier)
+            (integer)))))))
+
+================================================================================
+Conditional compilation around functions
+================================================================================
+
+#if debug
+sub a()
+end sub
+#else if other
+class B
+end class
+#else
+function c()
+end function
+#end if
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (compile_if
+    (identifier)
+    (block
+      (function_declaration
+        (identifier)
+        (parameters)))
+    (compile_else_if
+      (identifier)
+      (block
+        (class_declaration
+          (identifier))))
+    (compile_else
+      (block
+        (function_declaration
+          (identifier)
+          (parameters))))))
+
+================================================================================
+The end statement
+================================================================================
+
+sub a()
+    if x then end
+    if x then end else y()
+    end ' bye
+    endpoint = 1
+    m.end = 2
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (if_statement
+        (identifier)
+        (inline_block
+          (end_statement)))
+      (if_statement
+        (identifier)
+        (inline_block
+          (end_statement))
+        (else_clause
+          (inline_block
+            (call
+              (identifier)
+              (arguments)))))
+      (end_statement)
+      (comment)
+      (assignment
+        (identifier)
+        (integer))
+      (assignment
+        (member_expression
+          (identifier)
+          (identifier))
+        (integer)))))
+
+================================================================================
+A block with no end keyword ends with the block around it
+================================================================================
+
+sub a()
+    if x then
+        for each i in y
+            while z
+                q = 1
+end sub
+
+sub b()
+    for i = 0 to 2
+        y = 1
+end sub
+
+sub c()
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (if_statement
+        (identifier)
+        (block
+          (for_each_statement
+            (identifier)
+            (identifier)
+            (block
+              (while_statement
+                (identifier)
+                (block
+                  (assignment
+                    (identifier)
+                    (integer))))))))))
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (for_statement
+        (identifier)
+        (integer)
+        (integer)
+        (block
+          (assignment
+            (identifier)
+            (integer))))))
+  (function_declaration
+    (identifier)
+    (parameters)))

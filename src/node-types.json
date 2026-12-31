@@ -743,7 +743,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "annotation",
@@ -1277,6 +1277,18 @@
           {
             "type": "block",
             "named": true
+          },
+          {
+            "type": "class_body",
+            "named": true
+          },
+          {
+            "type": "enum_body",
+            "named": true
+          },
+          {
+            "type": "interface_body",
+            "named": true
           }
         ]
       }
@@ -1292,6 +1304,18 @@
         "types": [
           {
             "type": "block",
+            "named": true
+          },
+          {
+            "type": "class_body",
+            "named": true
+          },
+          {
+            "type": "enum_body",
+            "named": true
+          },
+          {
+            "type": "interface_body",
             "named": true
           }
         ]
@@ -1417,6 +1441,18 @@
         "types": [
           {
             "type": "block",
+            "named": true
+          },
+          {
+            "type": "class_body",
+            "named": true
+          },
+          {
+            "type": "enum_body",
+            "named": true
+          },
+          {
+            "type": "interface_body",
             "named": true
           }
         ]
@@ -2004,6 +2040,10 @@
       "types": [
         {
           "type": "annotation",
+          "named": true
+        },
+        {
+          "type": "compile_if",
           "named": true
         },
         {
@@ -3162,10 +3202,6 @@
           "named": true
         },
         {
-          "type": "class_declaration",
-          "named": true
-        },
-        {
           "type": "compile_constant",
           "named": true
         },
@@ -3194,10 +3230,6 @@
           "named": true
         },
         {
-          "type": "enum_declaration",
-          "named": true
-        },
-        {
           "type": "exit_statement",
           "named": true
         },
@@ -3207,10 +3239,6 @@
         },
         {
           "type": "for_statement",
-          "named": true
-        },
-        {
-          "type": "function_declaration",
           "named": true
         },
         {
@@ -3230,19 +3258,11 @@
           "named": true
         },
         {
-          "type": "interface_declaration",
-          "named": true
-        },
-        {
           "type": "label",
           "named": true
         },
         {
           "type": "library_statement",
-          "named": true
-        },
-        {
-          "type": "namespace_declaration",
           "named": true
         },
         {
@@ -3290,6 +3310,10 @@
       "types": [
         {
           "type": "annotation",
+          "named": true
+        },
+        {
+          "type": "compile_if",
           "named": true
         },
         {

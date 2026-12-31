@@ -10,13 +10,13 @@ const anyCase = (text) =>
 
 const word = (text) => alias(anyCase(text), text);
 
-const BINARY_OPERATORS = [
+const binaryOperators = ($) => [
   [PRECEDENCE.or, choice(word("or"), "??")],
   [PRECEDENCE.and, word("and")],
   [PRECEDENCE.compare, choice("=", "<>", "<", ">", "<=", ">=")],
   [PRECEDENCE.shift, choice("<<", ">>")],
   [PRECEDENCE.add, choice("+", "-")],
-  [PRECEDENCE.multiply, choice("*", "/", "\\", word("mod"))],
+  [PRECEDENCE.multiply, choice("*", alias($._slash, "/"), "\\", word("mod"))],
   [PRECEDENCE.power, "^"],
 ];
 
@@ -33,6 +33,23 @@ const NAMES = [
 
 const MODIFIERS = ["optional", "override", "private", "protected", "public"];
 
+// `#if` with a body of its own kind: the members of a class, not statements. In the tree all are `compile_if`.
+const conditional = (kind, body) => ({
+  [`_compile_if_${kind}`]: $ =>
+    seq(
+      word("#if"),
+      field("condition", $._expression),
+      $._end,
+      field("body", optional(body($))),
+      repeat(alias($[`_compile_else_if_${kind}`], $.compile_else_if)),
+      optional(alias($[`_compile_else_${kind}`], $.compile_else)),
+      word("#end if"),
+    ),
+  [`_compile_else_if_${kind}`]: $ =>
+    seq(word("#else if"), field("condition", $._expression), $._end, field("body", optional(body($)))),
+  [`_compile_else_${kind}`]: $ => seq(word("#else"), $._end, field("body", optional(body($)))),
+});
+
 module.exports = grammar({
   name: "brightscript",
 
@@ -42,28 +59,61 @@ module.exports = grammar({
 
   conflicts: $ => [[$.arguments, $._unclosed_arguments], [$.binary_expression, $._unclosed_binary], [$._unclosed_arguments]],
 
-  // src/scanner.c: a member can be named `rem`, which anywhere else starts a comment.
-  externals: $ => [$._rem_name, $._error_sentinel],
+  // src/scanner.c: a member can be named `rem`, which anywhere else starts a comment. `end` is a statement
+  // only when its line ends there: read from `end sub`, it hides a missing `end if` until the end of the file.
+  // And `/` divides wherever a division can be; elsewhere it starts a regex.
+  externals: $ => [$._rem_name, $._end_word, $._slash, $.regex, $._error_sentinel],
 
   rules: {
-    source_file: $ => seq(repeat(choice(seq($._statement, $._separator), $._separator)), optional($._statement)),
+    source_file: $ => seq(repeat(choice(seq($._top_statement, $._separator), $._separator)), optional($._top_statement)),
 
     // One or many, with empty lines among them.
     _end: $ => repeat1($._separator),
 
     _separator: _ => choice(/\n/, ":"),
 
-    block: $ => repeat1(seq($._statement, $._end)),
+    block: $ => prec.right(repeat1(choice(seq($._statement, $._end), $._unclosed_statement))),
 
-    _statement: $ =>
+    // An `if` or a loop with no `end if` yet, as while it is being typed: it ends where the block around it
+    // ends. Without this, one missing `end if` makes an error of the whole file.
+    _unclosed_statement: $ =>
       choice(
-        $.library_statement,
-        $.import_statement,
+        alias($._unclosed_if, $.if_statement),
+        alias($._unclosed_for, $.for_statement),
+        alias($._unclosed_for_each, $.for_each_statement),
+        alias($._unclosed_while, $.while_statement),
+      ),
+
+    _unclosed_if: $ =>
+      prec.right(-1, seq($._if_start, $._end, field("body", optional($.block)))),
+
+    _unclosed_for: $ => prec.right(-1, seq($._for_start, $._end, field("body", optional($.block)))),
+
+    _unclosed_for_each: $ => prec.right(-1, seq($._for_each_start, $._end, field("body", optional($.block)))),
+
+    _unclosed_while: $ => prec.right(-1, seq($._while_start, $._end, field("body", optional($.block)))),
+
+    _top_block: $ => repeat1(seq($._top_statement, $._end)),
+
+    // A function, class or namespace is not a statement of a block. Were it one, a function with no
+    // `end function` yet would take in every function after it.
+    _top_statement: $ =>
+      choice(
+        $._simple_statement,
         $.function_declaration,
         $.class_declaration,
         $.interface_declaration,
         $.enum_declaration,
         $.namespace_declaration,
+        alias($._compile_if_top, $.compile_if),
+      ),
+
+    _statement: $ => choice($._simple_statement, $.compile_if),
+
+    _simple_statement: $ =>
+      choice(
+        $.library_statement,
+        $.import_statement,
         $.const_declaration,
         $.type_declaration,
         $.typecast_statement,
@@ -89,7 +139,6 @@ module.exports = grammar({
         $.stop_statement,
         $.end_statement,
         $.compile_constant,
-        $.compile_if,
         $.compile_error,
       ),
 
@@ -143,7 +192,7 @@ module.exports = grammar({
       ),
 
     class_body: $ =>
-      repeat1(seq(choice($.field, $.function_declaration, $.annotation, $.compile_if), $._end)),
+      repeat1(seq(choice($.field, $.function_declaration, $.annotation, alias($._compile_if_class, $.compile_if)), $._end)),
 
     // a as string = "b", and a = [] as string[]
     field: $ =>
@@ -164,18 +213,26 @@ module.exports = grammar({
         word("end interface"),
       ),
 
-    interface_body: $ => repeat1(seq(choice($.field, $.method_signature, $.annotation), $._end)),
+    interface_body: $ =>
+      repeat1(seq(choice($.field, $.method_signature, $.annotation, alias($._compile_if_interface, $.compile_if)), $._end)),
 
     method_signature: $ => seq(repeat($._modifier), $._function_start, field("name", $._name), $._signature),
 
     enum_declaration: $ =>
       seq(word("enum"), field("name", $._name), $._end, field("body", optional($.enum_body)), word("end enum")),
 
-    enum_body: $ => repeat1(seq(choice($.enum_member, $.annotation), $._end)),
+    enum_body: $ => repeat1(seq(choice($.enum_member, $.annotation, alias($._compile_if_enum, $.compile_if)), $._end)),
 
     enum_member: $ => seq(field("name", $._name), optional(seq("=", field("value", $._expression)))),
 
-    namespace_declaration: $ => seq(word("namespace"), field("name", $.path), block($, word("end namespace"))),
+    namespace_declaration: $ =>
+      seq(
+        word("namespace"),
+        field("name", $.path),
+        $._end,
+        field("body", optional(alias($._top_block, $.block))),
+        word("end namespace"),
+      ),
 
     const_declaration: $ => seq(word("const"), field("name", $._name), "=", field("value", $._expression)),
 
@@ -203,11 +260,11 @@ module.exports = grammar({
 
     print_statement: $ => prec.right(seq(choice(word("print"), "?"), repeat(choice($._expression, ",", ";")), optional($._unclosed))),
 
+    _if_start: $ => seq(word("if"), field("condition", $._expression), optional(word("then"))),
+
     if_statement: $ =>
       seq(
-        word("if"),
-        field("condition", $._expression),
-        optional(word("then")),
+        $._if_start,
         choice(
           $._inline_branches,
           seq(
@@ -221,15 +278,17 @@ module.exports = grammar({
       ),
 
     else_if_clause: $ =>
-      seq(
-        word("else if"),
-        field("condition", $._expression),
-        optional(word("then")),
-        optional($._end),
-        field("body", optional($.block)),
+      prec.right(
+        seq(
+          word("else if"),
+          field("condition", $._expression),
+          optional(word("then")),
+          optional($._end),
+          field("body", optional($.block)),
+        ),
       ),
 
-    else_clause: $ => seq(word("else"), optional($._end), field("body", optional($.block))),
+    else_clause: $ => prec.right(seq(word("else"), optional($._end), field("body", optional($.block)))),
 
     // if a then b() else c()
     _inline_branches: $ =>
@@ -249,7 +308,9 @@ module.exports = grammar({
 
     _inline_else: $ => seq(word("else"), field("body", $.inline_block)),
 
-    for_statement: $ =>
+    for_statement: $ => seq($._for_start, block($, $._for_end)),
+
+    _for_start: $ =>
       seq(
         word("for"),
         field("variable", $._name),
@@ -258,28 +319,25 @@ module.exports = grammar({
         word("to"),
         field("to", $._expression),
         optional(seq(word("step"), field("step", $._expression))),
-        block($, $._for_end),
       ),
 
-    for_each_statement: $ =>
-      seq(
-        // Two words, so that a function named `forEach` stays a name.
-        word("for"),
-        word("each"),
-        field("variable", $._name),
-        word("in"),
-        field("collection", $._expression),
-        block($, $._for_end),
-      ),
+    for_each_statement: $ => seq($._for_each_start, block($, $._for_end)),
+
+    // Two words, so that a function named `forEach` stays a name.
+    _for_each_start: $ =>
+      seq(word("for"), word("each"), field("variable", $._name), word("in"), field("collection", $._expression)),
 
     _for_end: _ => choice(word("end for"), word("next")),
 
-    while_statement: $ => seq(word("while"), field("condition", $._expression), block($, word("end while"))),
+    while_statement: $ => seq($._while_start, block($, word("end while"))),
+
+    _while_start: $ => seq(word("while"), field("condition", $._expression)),
 
     try_statement: $ =>
       seq(word("try"), $._end, field("body", optional($.block)), optional($.catch_clause), word("end try")),
 
-    catch_clause: $ => seq(word("catch"), field("variable", optional($._name)), $._end, field("body", optional($.block))),
+    catch_clause: $ =>
+      prec.right(seq(word("catch"), field("variable", optional($._name)), $._end, field("body", optional($.block)))),
 
     throw_statement: $ => seq(word("throw"), $._expression),
 
@@ -296,7 +354,7 @@ module.exports = grammar({
 
     stop_statement: _ => word("stop"),
 
-    end_statement: _ => word("end"),
+    end_statement: $ => alias($._end_word, "end"),
 
     // Conditional compilation
 
@@ -317,6 +375,11 @@ module.exports = grammar({
       seq(word("#else if"), field("condition", $._expression), $._end, field("body", optional($.block))),
 
     compile_else: $ => seq(word("#else"), $._end, field("body", optional($.block))),
+
+    ...conditional("top", $ => alias($._top_block, $.block)),
+    ...conditional("class", $ => $.class_body),
+    ...conditional("interface", $ => $.interface_body),
+    ...conditional("enum", $ => $.enum_body),
 
     compile_error: $ => seq(word("#error"), optional(alias(/[^\s][^\n]*/, $.message))),
 
@@ -399,7 +462,7 @@ module.exports = grammar({
       seq(choice("(", "?("), repeat(seq($._expression, ",")), optional(choice($._expression, $._unclosed))),
 
     _unclosed_binary: $ =>
-      seq(field("left", $._expression), field("operator", choice(...BINARY_OPERATORS.map(([, operator]) => operator))), field("right", $._unclosed)),
+      seq(field("left", $._expression), field("operator", choice(...binaryOperators($).map(([, operator]) => operator))), field("right", $._unclosed)),
 
     // node@.callfunc(1)
     callfunc_expression: $ =>
@@ -420,7 +483,7 @@ module.exports = grammar({
 
     binary_expression: $ =>
       choice(
-        ...BINARY_OPERATORS.map(([level, operator]) =>
+        ...binaryOperators($).map(([level, operator]) =>
           prec.left(level, seq(field("left", $._expression), field("operator", operator), field("right", $._expression))),
         ),
       ),
@@ -470,8 +533,6 @@ module.exports = grammar({
 
     interpolation: $ => seq(token.immediate("${"), $._expression, "}"),
 
-    regex: _ => token(prec(1, /\/([^\/\\\n* ]|\\[^\n])([^\/\\\n]|\\[^\n])*\/[a-z]+/)),
-
     integer: _ => token(choice(/\d+[%&]?/, /&[hH][0-9a-fA-F]+&?/)),
 
     float: _ => token(/(\d+\.\d*|\.\d+)([eEdD][+-]?\d+)?[!#]?|\d+([eEdD][+-]?\d+[!#]?|[!#])/),
@@ -484,7 +545,8 @@ module.exports = grammar({
 
     _member_name: $ => choice($.identifier, ...NAMES.map((name) => alias(anyCase(name), $.identifier))),
 
-    comment: _ => token(choice(/'[^\n]*/, /[rR][eE][mM]([ \t][^\n]*)?/)),
+    // `rem` needs no space after it: `rem*** title ***`, `rem: note`.
+    comment: _ => token(choice(/'[^\n]*/, /[rR][eE][mM]([^A-Za-z0-9_$%!#&\n][^\n]*)?/)),
 
     identifier: _ => /[A-Za-z_][A-Za-z0-9_]*[$%!#&]?/,
   },

@@ -5,9 +5,10 @@ BrighterScript (Roku), packaged with its generated parser so editors can build
 it directly.
 
 `grammar.js` comes from the `languages/brightscript` folder of
-[ombu](https://github.com/smartinellimarco/ombu) (MIT, see `LICENSE`), at commit
-`d98fb3990bfcc44ea26f0f821cec3c48de6054ce`. Upstream licenses each grammar
-separately and marks this one MIT in its `language.toml`.
+ombu by Marco Martinelli (MIT, see `LICENSE`), at commit
+`d98fb3990bfcc44ea26f0f821cec3c48de6054ce`. It was at
+`github.com/smartinellimarco/ombu`, which is no longer public. Upstream licensed
+each grammar separately and marked this one MIT in its `language.toml`.
 
 Changes made here:
 
@@ -20,6 +21,15 @@ Changes made here:
 - a call with no `)` yet ends with its line (`foo(`, `x = a + foo(1, bar(`),
   so the code after it keeps its structure while the call is being typed
 - a member can be named `rem` (`m.rem`); `src/scanner.c` tells it from a comment
+- `rem` needs no space after it: `rem*** title ***`, `rem: note`
+- a regex can have no flags (`/abc/`), and `/` divides wherever a division can
+  be, so `print a/2, b/2` has no regex in it
+- `#if` around the members of a class, interface or enum
+- a function, class or namespace is not a statement of a block, so a function
+  with no `end function` yet does not take in the functions after it
+- an `if` or a loop with no `end if` yet ends where the block around it ends.
+  Not yet for an `if` that has an `else`, or for `try`: those rules made the
+  parser six times larger
 
 ## Development
 
