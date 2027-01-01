@@ -25,11 +25,14 @@ Changes made here:
 - a regex can have no flags (`/abc/`), and `/` divides wherever a division can
   be, so `print a/2, b/2` has no regex in it
 - `#if` around the members of a class, interface or enum
+- a regex ends where BrighterScript's lexer ends it: `/[\\/]/`, `/ +/` and
+  `/a/G` are regexes
 - a function, class or namespace is not a statement of a block, so a function
-  with no `end function` yet does not take in the functions after it
-- an `if` or a loop with no `end if` yet ends where the block around it ends.
-  Not yet for an `if` that has an `else`, or for `try`: those rules made the
-  parser six times larger
+  with no `end function` yet breaks itself and the function after it, not the
+  rest of the file
+- an `if` or a loop with no closing keyword yet ends where the block around it
+  ends. Not yet for an `if` that has an `else` or `else if`, or for `try`: those
+  rules made the parser six times larger
 
 ## Development
 

@@ -262,3 +262,212 @@ end sub
   (function_declaration
     (identifier)
     (parameters)))
+
+================================================================================
+Regex: escapes, leading space, capital flags
+================================================================================
+
+a = s.split(/[\\/]/)
+b = s.split(/ +/)
+c = / /g
+d = /a/G
+e = /a\/b/.test(s)
+f = 1 / 2 / 3
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (identifier)
+    (call
+      (member_expression
+        (identifier)
+        (identifier))
+      (arguments
+        (regex))))
+  (assignment
+    (identifier)
+    (call
+      (member_expression
+        (identifier)
+        (identifier))
+      (arguments
+        (regex))))
+  (assignment
+    (identifier)
+    (regex))
+  (assignment
+    (identifier)
+    (regex))
+  (assignment
+    (identifier)
+    (call
+      (member_expression
+        (regex)
+        (identifier))
+      (arguments
+        (identifier))))
+  (assignment
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (integer)
+        (integer))
+      (integer))))
+
+================================================================================
+A function with no end sub breaks the next one only
+================================================================================
+
+sub a()
+    x = 1
+sub b()
+end sub
+
+function c()
+end function
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (assignment
+        (identifier)
+        (integer))
+      (call
+        (identifier)
+        (ERROR
+          (identifier))
+        (arguments))))
+  (function_declaration
+    (identifier)
+    (parameters)))
+
+================================================================================
+#else if around members, in any case
+================================================================================
+
+class A
+    #If debug
+        x as string
+    #Else If beta
+        y as string
+    #Else
+        z as string
+    #End If
+end class
+
+enum E
+    #if debug
+        a = 1
+    #else if beta
+        b = 2
+    #endif
+end enum
+
+namespace n
+    #IF debug
+        sub f()
+        end sub
+    #ELSE
+        const c = 1
+    #END IF
+end namespace
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (identifier)
+    (class_body
+      (compile_if
+        (identifier)
+        (class_body
+          (field
+            (identifier)
+            (type
+              (path
+                (identifier)))))
+        (compile_else_if
+          (identifier)
+          (class_body
+            (field
+              (identifier)
+              (type
+                (path
+                  (identifier))))))
+        (compile_else
+          (class_body
+            (field
+              (identifier)
+              (type
+                (path
+                  (identifier)))))))))
+  (enum_declaration
+    (identifier)
+    (enum_body
+      (compile_if
+        (identifier)
+        (enum_body
+          (enum_member
+            (identifier)
+            (integer)))
+        (compile_else_if
+          (identifier)
+          (enum_body
+            (enum_member
+              (identifier)
+              (integer)))))))
+  (namespace_declaration
+    (path
+      (identifier))
+    (block
+      (compile_if
+        (identifier)
+        (block
+          (function_declaration
+            (identifier)
+            (parameters)))
+        (compile_else
+          (block
+            (const_declaration
+              (identifier)
+              (integer))))))))
+
+================================================================================
+end before a rem comment, and before a word that is not one
+================================================================================
+
+sub a()
+    end rem done
+end sub
+
+sub b()
+    if x then end else y()
+end sub
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (end_statement)
+      (comment)))
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (if_statement
+        (identifier)
+        (inline_block
+          (end_statement))
+        (else_clause
+          (inline_block
+            (call
+              (identifier)
+              (arguments))))))))

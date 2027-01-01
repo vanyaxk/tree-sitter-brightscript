@@ -42,38 +42,45 @@ static bool scan_word(TSLexer *lexer, const char *word) {
   return !is_name_char(lexer->lookahead);
 }
 
-// The statement `end` has nothing after it but a comment, `:` or, in a one-line
-// `if`, `else`. `end sub`, `end if` and the rest are tokens of the grammar.
+// The statement `end` has nothing after it but a comment (`'` or `rem`), `:`
+// or, in a one-line `if`, `else`. `end sub`, `end if` and the rest are tokens
+// of the grammar. The token is `end` alone: what is read after it is only
+// looked at.
 static bool scan_end(TSLexer *lexer) {
   if (!scan_word(lexer, "end") || is_suffix(lexer->lookahead)) return false;
   lexer->mark_end(lexer);
   while (is_space(lexer->lookahead)) lexer->advance(lexer, false);
   int32_t next = lexer->lookahead;
-  if (lexer->eof(lexer) || next == '\n' || next == ':' || next == '\'' || is_letter(next, 'r')) return true;
+  if (lexer->eof(lexer) || next == '\n' || next == ':' || next == '\'') return true;
+  if (is_letter(next, 'r')) return scan_word(lexer, "rem") && !is_suffix(lexer->lookahead);
+  // `el` is enough for `else` and `else if`: no word that closes a block starts with it.
   if (!is_letter(next, 'e')) return false;
   lexer->advance(lexer, false);
   return is_letter(lexer->lookahead, 'l');
 }
 
-// After the first `/`: the body, which is on one line, the closing `/` and the flags.
+// After the first `/`: the body, which is on one line, the closing `/` and the
+// flags. This reads a regex the way BrighterScript's lexer does, so that both
+// agree on where one ends: a `/` closes it unless backslashes come right before
+// it, however many (`/[\\\\/]/` is one regex), and `[...]` does not protect a `/`.
 static bool scan_regex(TSLexer *lexer) {
-  if (lexer->lookahead == ' ' || lexer->lookahead == '*' || lexer->lookahead == '/') return false;
+  bool escaped = false;
   for (;;) {
     if (lexer->eof(lexer) || lexer->lookahead == '\n') return false;
-    if (lexer->lookahead == '/') break;
-    if (lexer->lookahead == '\\') {
-      lexer->advance(lexer, false);
-      if (lexer->eof(lexer) || lexer->lookahead == '\n') return false;
-    }
+    if (lexer->lookahead == '/' && !escaped) break;
+    escaped = lexer->lookahead == '\\';
     lexer->advance(lexer, false);
   }
   lexer->advance(lexer, false);
-  while (lexer->lookahead >= 'a' && lexer->lookahead <= 'z') lexer->advance(lexer, false);
+  while ((lexer->lookahead >= 'a' && lexer->lookahead <= 'z') || (lexer->lookahead >= 'A' && lexer->lookahead <= 'Z')) {
+    lexer->advance(lexer, false);
+  }
   return true;
 }
 
 bool tree_sitter_brightscript_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
-  // While the parser recovers from an error every token is valid: leave it to the grammar's own tokens then.
+  // While the parser recovers from an error every token is valid, and none of these can be told apart from
+  // its surroundings: `end` and `rem` are then read as names or comments, `/` as an error.
   if (valid_symbols[ERROR_SENTINEL]) return false;
   if (!valid_symbols[REM_NAME] && !valid_symbols[END_WORD] && !valid_symbols[SLASH] && !valid_symbols[REGEX]) return false;
 

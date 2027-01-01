@@ -33,7 +33,8 @@ const NAMES = [
 
 const MODIFIERS = ["optional", "override", "private", "protected", "public"];
 
-// `#if` with a body of its own kind: the members of a class, not statements. In the tree all are `compile_if`.
+// `#if` with a body of its own kind, such as the members of a class. In the tree all are `compile_if`. The one
+// around statements is written out below as `compile_if`, the node the others are named after.
 const conditional = (kind, body) => ({
   [`_compile_if_${kind}`]: $ =>
     seq(
@@ -72,10 +73,13 @@ module.exports = grammar({
 
     _separator: _ => choice(/\n/, ":"),
 
+    // `prec.right`, here and on the clauses of `if` and `try`: take the next statement rather than end, now that
+    // a block can also end with no closing word (see `_unclosed_statement`).
     block: $ => prec.right(repeat1(choice(seq($._statement, $._end), $._unclosed_statement))),
 
-    // An `if` or a loop with no `end if` yet, as while it is being typed: it ends where the block around it
-    // ends. Without this, one missing `end if` makes an error of the whole file.
+    // An `if` or a loop with no closing word yet, as while it is being typed: it ends where the block around it
+    // ends. Without this, one missing `end if` makes an error of the whole file. Precedence -1: the closed form
+    // wins whenever the closing word is there.
     _unclosed_statement: $ =>
       choice(
         alias($._unclosed_if, $.if_statement),
@@ -96,7 +100,7 @@ module.exports = grammar({
     _top_block: $ => repeat1(seq($._top_statement, $._end)),
 
     // A function, class or namespace is not a statement of a block. Were it one, a function with no
-    // `end function` yet would take in every function after it.
+    // `end function` yet would take in every function after it. As it is, it takes in the next one only.
     _top_statement: $ =>
       choice(
         $._simple_statement,
